@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Welcome to our store - Shop the best products">
+  
+  <title id="page-title">My Store</title>
+  
+  <!-- Tailwind CSS (CDN for development) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: 'var(--color-primary, #3B82F6)',
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              500: '#3B82F6',
+              600: '#2563EB',
+              700: '#1D4ED8',
+            },
+            secondary: {
+              DEFAULT: 'var(--color-secondary, #10B981)',
+              500: '#10B981',
+              600: '#059669',
+            },
+            accent: {
+              DEFAULT: 'var(--color-accent, #F59E0B)',
+              500: '#F59E0B',
+              600: '#D97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Custom Styles -->
+  <style>
+    :root {
+      --color-primary: #3B82F6;
+      --color-secondary: #10B981;
+      --color-accent: #F59E0B;
+    }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: #c1c1c1;
+      border-radius: 4px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+      background: #a1a1a1;
+    }
+    
+    /* Cart sidebar */
+    .cart-sidebar {
+      transition: transform 0.3s ease-in-out;
+    }
+    
+    .cart-sidebar.open {
+      transform: translateX(0);
+    }
+    
+    .cart-sidebar.closed {
+      transform: translateX(100%);
+    }
+    
+    /* Toast animations */
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    
+    @keyframes slideOut {
+      from {
+        transform: translateX(0);
+        opacity: 1;
+      }
+      to {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+    }
+    
+    .toast {
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    .toast.hiding {
+      animation: slideOut 0.3s ease-in forwards;
+    }
+    
+    /* Loading skeleton */
+    @keyframes shimmer {
+      0% {
+        background-position: -200% 0;
+      }
+      100% {
+        background-position: 200% 0;
+      }
+    }
+    
+    .skeleton {
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    
+    /* Line clamp */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  
+  <!-- Header -->
+  <header class="bg-white shadow-sm sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo -->
+        <div class="flex-shrink-0 flex items-center">
+          <a href="/" class="flex items-center gap-2">
+            <img id="store-logo" 
+                 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%233B82F6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'/%3E%3C/svg%3E" 
+                 alt="Logo" 
+                 class="h-8 w-8">
+            <span id="store-name" class="text-xl font-bold text-gray-900">My Store</span>
+          </a>
+        </div>
+        
+        <!-- Search Bar (Desktop) -->
+        <div class="hidden md:flex flex-1 max-w-lg mx-8">
+          <div class="relative w-full">
+            <input type="text" 
+                   id="search-input"
+                   placeholder="Search products..." 
+                   class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" 
+                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+        </div>
+        
+        <!-- Navigation -->
+        <nav class="hidden md:flex items-center gap-6">
+          <a href="/" class="text-gray-700 hover:text-primary font-medium">Home</a>
+          <a href="/#products" class="text-gray-700 hover:text-primary font-medium">Shop</a>
+          <a href="order-tracking.html" class="text-gray-700 hover:text-primary font-medium">Track Order</a>
+        </nav>
+        
+        <!-- Cart Button -->
+        <div class="flex items-center gap-2">
+          <a href="wishlist.html" class="p-2 text-gray-700 hover:text-primary hover:bg-gray-100 rounded-full transition-colors" title="Wishlist">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+            </svg>
+          </a>
+          <button onclick="toggleCart()" 
+                  class="relative p-2 text-gray-700 hover:text-primary hover:bg-gray-100 rounded-full transition-colors"
+                  id="cart-button">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                    d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <span id="cart-count" 
+                  class="absolute -top-1 -right-1 bg-primary text-white text-xs w-5 h-5 rounded-full flex items-center justify-center hidden">
+              0
+            </span>
+          </button>
+          
+          <!-- Mobile Menu Button -->
+          <button id="mobile-menu-btn" 
+                  class="md:hidden p-2 text-gray-700 hover:text-primary hover:bg-gray-100 rounded-full">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Mobile Menu -->
+      <div id="mobile-menu" class="hidden md:hidden pb-4">
+        <div class="relative mb-4">
+          <input type="text" 
+                 placeholder="Search products..." 
+                 class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" 
+               fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+        <nav class="flex flex-col gap-2">
+          <a href="/" class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">Home</a>
+          <a href="/#products" class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">Shop</a>
+          <a href="wishlist.html" class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">Wishlist</a>
+          <a href="order-tracking.html" class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">Track Order</a>
+          <a href="index.html" class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg border-t mt-2 pt-4">Admin Login</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+  
+  <!-- Hero Section -->
+  <section class="bg-gradient-to-r from-primary-500 to-primary-600 text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+      <div class="text-center">
+        <h1 id="hero-title" class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4">
+          Welcome to Our Store
+        </h1>
+        <p id="hero-subtitle" class="text-lg md:text-xl text-primary-100 mb-8 max-w-2xl mx-auto">
+          Discover amazing products at great prices. Shop now and enjoy free shipping on orders over $50!
+        </p>
+        <a href="#products" 
+           class="inline-block bg-white text-primary-600 px-8 py-3 rounded-full font-semibold hover:bg-gray-100 transition-colors shadow-lg">
+          Shop Now
+        </a>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Categories -->
+  <section class="bg-white border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div id="categories" class="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+        <!-- Categories loaded dynamically -->
+      </div>
+    </div>
+  </section>
+  
+  <!-- Products Section -->
+  <main id="products" class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <!-- Section Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8">
+      <div>
+        <h2 class="text-2xl md:text-3xl font-bold text-gray-900">Featured Products</h2>
+        <p class="text-gray-600 mt-1">Browse our collection of quality products</p>
+      </div>
+      
+      <div class="mt-4 sm:mt-0 flex items-center gap-4">
+        <label for="sort-select" class="text-sm text-gray-600">Sort by:</label>
+        <select id="sort-select" 
+                class="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <option value="newest">Newest</option>
+          <option value="price-low">Price: Low to High</option>
+          <option value="price-high">Price: High to Low</option>
+          <option value="name">Name</option>
+        </select>
+      </div>
+    </div>
+    
+    <!-- Product Grid -->
+    <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <!-- Products loaded dynamically -->
+    </div>
+    
+    <!-- Loading Spinner -->
+    <div id="loading-spinner" class="flex justify-center py-12">
+      <div class="flex flex-col items-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mb-4"></div>
+        <p class="text-gray-600">Loading products...</p>
+      </div>
+    </div>
+  </main>
+  
+  <!-- Cart Sidebar -->
+  <div id="cart-sidebar" class="cart-sidebar closed fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 flex flex-col">
+    <!-- Cart Header -->
+    <div class="flex items-center justify-between p-4 border-b">
+      <h2 class="text-xl font-bold text-gray-900">Shopping Cart</h2>
+      <button onclick="toggleCart()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+        <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    
+    <!-- Cart Items -->
+    <div id="cart-items" class="flex-1 overflow-y-auto p-4">
+      <!-- Cart items loaded dynamically -->
+    </div>
+    
+    <!-- Cart Footer -->
+    <div class="border-t p-4 bg-gray-50">
+      <div class="flex justify-between text-lg font-bold mb-2">
+        <span>Subtotal:</span>
+        <span id="cart-subtotal">$0.00</span>
+      </div>
+      <div class="flex justify-between text-sm text-gray-600 mb-2">
+        <span>Shipping:</span>
+        <span>Calculated at checkout</span>
+      </div>
+      <div class="flex justify-between text-xl font-bold mb-4 pt-2 border-t">
+        <span>Total:</span>
+        <span id="cart-total">$0.00</span>
+      </div>
+      <a href="checkout.html" 
+         id="checkout-btn"
+         class="block w-full bg-primary text-white text-center py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+        Proceed to Checkout
+      </a>
+      <button onclick="toggleCart()" 
+              class="block w-full mt-2 text-center py-3 text-gray-600 hover:text-gray-900 font-medium">
+        Continue Shopping
+      </button>
+    </div>
+  </div>
+  
+  <!-- Cart Overlay -->
+  <div id="cart-overlay" 
+       class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden"
+       onclick="toggleCart()"></div>
+  
+  <!-- Footer -->
+  <footer class="bg-gray-900 text-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <!-- Brand -->
+        <div class="col-span-1 md:col-span-2">
+          <h3 class="text-xl font-bold mb-4">My Store</h3>
+          <p class="text-gray-400 mb-4">Your one-stop shop for quality products at great prices.</p>
+        </div>
+        
+        <!-- Quick Links -->
+        <div>
+          <h4 class="font-semibold mb-4">Quick Links</h4>
+          <ul class="space-y-2 text-gray-400">
+            <li><a href="/" class="hover:text-white transition-colors">Home</a></li>
+            <li><a href="/#products" class="hover:text-white transition-colors">Shop</a></li>
+            <li><a href="wishlist.html" class="hover:text-white transition-colors">Wishlist</a></li>
+            <li><a href="order-tracking.html" class="hover:text-white transition-colors">Track Order</a></li>
+          </ul>
+        </div>
+        
+        <!-- Contact -->
+        <div>
+          <h4 class="font-semibold mb-4">Contact Us</h4>
+          <ul class="space-y-2 text-gray-400">
+            <li>Email: info@mystore.com</li>
+            <li>Phone: +1 (555) 123-4567</li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+        <p>&copy; <span id="current-year"></span> My Store. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+  
+  <!-- Scroll to Top Button -->
+  <button id="scroll-to-top" 
+          class="fixed bottom-4 right-4 p-3 bg-primary text-white rounded-full shadow-lg hover:bg-primary-600 transition-colors hidden z-30">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+    </svg>
+  </button>
+  
+  <!-- Scripts -->
+  <script src="firebase-config.js"></script>
+  <script src="utils/helpers.js"></script>
+  <script src="utils/cloudinary.js"></script>
+  <script src="cart.js"></script>
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+  
+  <!-- Set current year -->
+  <script>
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+    
+    // Cart overlay toggle
+    const cartSidebar = document.getElementById('cart-sidebar');
+    const cartOverlay = document.getElementById('cart-overlay');
+    
+    const originalToggleCart = window.toggleCart;
+    window.toggleCart = function() {
+      originalToggleCart();
+      const isOpen = cartSidebar.classList.contains('open');
+      cartOverlay.classList.toggle('hidden', !isOpen);
+    };
+  </script>
+</body>
+</html>

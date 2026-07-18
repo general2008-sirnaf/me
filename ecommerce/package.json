@@ -1,0 +1,27 @@
+{
+  "name": "ecommerce-platform",
+  "version": "1.0.0",
+  "description": "Fully customizable e-commerce platform with Firebase and Cloudinary",
+  "main": "index.html",
+  "scripts": {
+    "dev": "live-server public",
+    "build:css": "tailwindcss -i ./public/css/styles.css -o ./public/css/output.css --minify",
+    "watch:css": "tailwindcss -i ./public/css/styles.css -o ./public/css/output.css --watch",
+    "deploy": "npm run build:css && wrangler pages deploy public"
+  },
+  "keywords": [
+    "ecommerce",
+    "firebase",
+    "cloudinary",
+    "tailwind"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "tailwindcss": "^3.4.0",
+    "wrangler": "^3.0.0"
+  },
+  "dependencies": {
+    "firebase": "^10.7.0"
+  }
+}

@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ============================================
+    // STORE CONFIGURATION
+    // ============================================
+    match /stores/{storeId}/config/{config} {
+      // Public read for theming, admin write
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // ============================================
+    // PRODUCTS
+    // ============================================
+    match /stores/{storeId}/products/{productId} {
+      // Public read for active products, admin write
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // ============================================
+    // CATEGORIES
+    // ============================================
+    match /stores/{storeId}/categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // ============================================
+    // ORDERS
+    // ============================================
+    match /stores/{storeId}/orders/{orderId} {
+      // Anyone can create orders (guest checkout)
+      allow create: if true;
+      
+      // Admin can read all orders
+      // Customer can read their own order by order number
+      allow read: if isAdmin() || 
+        (request.query.limit != null && 
+         resource.data.orderNumber == request.query.orderNumber);
+      
+      // Only admin can update orders
+      allow update: if isAdmin();
+      
+      // No deletion allowed
+      allow delete: if false;
+    }
+    
+    // ============================================
+    // CUSTOMERS
+    // ============================================
+    match /stores/{storeId}/customers/{customerId} {
+      // Admin only access
+      allow read, write: if isAdmin();
+    }
+    
+    // ============================================
+    // ADMINS
+    // ============================================
+    match /admins/{adminId} {
+      // Admin can read/write their own document
+      allow read, write: if request.auth != null && request.auth.uid == adminId;
+    }
+    
+    // ============================================
+    // HELPER FUNCTIONS
+    // ============================================
+    function isAdmin() {
+      return request.auth != null && 
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

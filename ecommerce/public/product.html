@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="page-title">Product - My Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --color-primary: #3B82F6; --color-secondary: #10B981; }
+    body { font-family: 'Inter', sans-serif; }
+    .thumbnail-active { border-color: var(--color-primary) !important; }
+    .size-btn.active { background-color: var(--color-primary) !important; color: white !important; }
+    .color-btn.active { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+    .tab-btn.active { border-bottom: 2px solid var(--color-primary); color: var(--color-primary); }
+    .cart-sidebar { transition: transform 0.3s ease-in-out; }
+    .cart-sidebar.open { transform: translateX(0); }
+    .cart-sidebar.closed { transform: translateX(100%); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast { animation: slideIn 0.3s ease-out; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  
+  <!-- Header -->
+  <header class="bg-white shadow-sm sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <a href="/" class="flex items-center gap-2">
+          <svg class="h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span class="text-xl font-bold text-gray-900">My Store</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-6">
+          <a href="/" class="text-gray-700 hover:text-primary font-medium">Home</a>
+          <a href="/#products" class="text-gray-700 hover:text-primary font-medium">Shop</a>
+        </nav>
+        <div class="flex items-center gap-4">
+          <button onclick="toggleCart()" class="relative p-2 text-gray-700 hover:text-primary hover:bg-gray-100 rounded-full">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <span id="cart-count" class="absolute -top-1 -right-1 bg-primary text-white text-xs w-5 h-5 rounded-full flex items-center justify-center hidden">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+  
+  <!-- Breadcrumb -->
+  <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+    <ol class="flex items-center text-sm text-gray-500">
+      <li><a href="/" class="hover:text-primary">Home</a></li>
+      <li class="mx-2">/</li>
+      <li><a href="/#products" class="hover:text-primary">Shop</a></li>
+      <li class="mx-2">/</li>
+      <li id="breadcrumb-product" class="text-gray-900 font-medium">Product</li>
+    </ol>
+  </nav>
+  
+  <!-- Product Detail -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+      
+      <!-- Product Images -->
+      <div class="space-y-4">
+        <!-- Main Image -->
+        <div class="bg-white rounded-2xl overflow-hidden aspect-square">
+          <img id="main-image" src="placeholder.svg" alt="Product" 
+               class="w-full h-full object-cover">
+        </div>
+        <!-- Thumbnails -->
+        <div id="thumbnails" class="flex gap-3 overflow-x-auto pb-2">
+          <!-- Thumbnails loaded dynamically -->
+        </div>
+      </div>
+      
+      <!-- Product Info -->
+      <div class="space-y-6">
+        <!-- Badge -->
+        <div id="product-badge" class="hidden">
+          <span class="bg-red-100 text-red-800 text-xs font-medium px-3 py-1 rounded-full"></span>
+        </div>
+        
+        <!-- Title & Price -->
+        <div>
+          <h1 id="product-name" class="text-3xl font-bold text-gray-900 mb-2">Product Name</h1>
+          <div class="flex items-center gap-4">
+            <div class="flex items-center gap-1" id="product-rating">
+              <!-- Stars loaded dynamically -->
+            </div>
+            <span id="product-reviews" class="text-sm text-gray-500">(0 reviews)</span>
+          </div>
+          <div class="flex items-center gap-3 mt-4">
+            <span id="product-price" class="text-3xl font-bold text-primary">$0.00</span>
+            <span id="product-original-price" class="text-xl text-gray-400 line-through hidden">$0.00</span>
+            <span id="product-discount" class="bg-red-100 text-red-800 text-sm font-medium px-2 py-1 rounded hidden"></span>
+          </div>
+        </div>
+        
+        <!-- Description -->
+        <div>
+          <p id="product-description" class="text-gray-600 leading-relaxed">Product description goes here.</p>
+        </div>
+        
+        <!-- Variants -->
+        <div id="variants-section" class="space-y-4">
+          <!-- Variants loaded dynamically -->
+        </div>
+        
+        <!-- Quantity -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Quantity</label>
+          <div class="flex items-center gap-3">
+            <button onclick="updateQuantity(-1)" class="w-10 h-10 border border-gray-300 rounded-lg hover:bg-gray-100 flex items-center justify-center">-</button>
+            <span id="quantity" class="w-12 text-center text-lg font-semibold">1</span>
+            <button onclick="updateQuantity(1)" class="w-10 h-10 border border-gray-300 rounded-lg hover:bg-gray-100 flex items-center justify-center">+</button>
+            <span id="stock-info" class="text-sm text-gray-500 ml-2">(50 in stock)</span>
+          </div>
+        </div>
+        
+        <!-- Add to Cart -->
+        <div class="flex gap-4">
+          <button onclick="addToCart()" id="add-to-cart-btn"
+                  class="flex-1 bg-primary text-white py-4 rounded-xl font-semibold text-lg hover:bg-primary-600 transition-colors flex items-center justify-center gap-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            Add to Cart
+          </button>
+          <button onclick="toggleWishlist()" id="wishlist-btn"
+                  class="w-14 h-14 border-2 border-gray-300 rounded-xl hover:border-red-500 hover:text-red-500 flex items-center justify-center transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+            </svg>
+          </button>
+        </div>
+        
+        <!-- Features -->
+        <div class="border-t pt-6 space-y-4">
+          <div class="flex items-center gap-3 text-sm text-gray-600">
+            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            Free shipping on orders over $50
+          </div>
+          <div class="flex items-center gap-3 text-sm text-gray-600">
+            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            30-day return policy
+          </div>
+          <div class="flex items-center gap-3 text-sm text-gray-600">
+            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            Secure checkout
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="mt-16">
+      <div class="border-b">
+        <div class="flex gap-8">
+          <button onclick="showTab('details')" class="tab-btn active pb-4 font-medium text-sm">Details</button>
+          <button onclick="showTab('reviews')" class="tab-btn pb-4 font-medium text-sm text-gray-500">Reviews</button>
+          <button onclick="showTab('shipping')" class="tab-btn pb-4 font-medium text-sm text-gray-500">Shipping</button>
+        </div>
+      </div>
+      
+      <div id="tab-details" class="tab-content py-8">
+        <div id="product-details" class="prose max-w-none text-gray-600">
+          <!-- Product details loaded dynamically -->
+        </div>
+      </div>
+      
+      <div id="tab-reviews" class="tab-content py-8 hidden">
+        <div id="reviews-list" class="space-y-6">
+          <!-- Reviews loaded dynamically -->
+        </div>
+      </div>
+      
+      <div id="tab-shipping" class="tab-content py-8 hidden">
+        <div class="prose max-w-none text-gray-600 space-y-4">
+          <h3 class="text-lg font-bold text-gray-900">Shipping Information</h3>
+          <p>Orders are processed within 1-2 business days. Standard shipping takes 5-7 business days.</p>
+          <h4 class="font-semibold text-gray-900">Free Shipping</h4>
+          <p>Free standard shipping on all orders over $50.</p>
+          <h4 class="font-semibold text-gray-900">Express Shipping</h4>
+          <p>Express shipping available for an additional fee. Delivery within 2-3 business days.</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Related Products -->
+    <div class="mt-16">
+      <h2 class="text-2xl font-bold mb-8">Related Products</h2>
+      <div id="related-products" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+        <!-- Related products loaded dynamically -->
+      </div>
+    </div>
+  </main>
+  
+  <!-- Cart Sidebar -->
+  <div id="cart-sidebar" class="cart-sidebar closed fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 flex flex-col">
+    <div class="flex items-center justify-between p-4 border-b">
+      <h2 class="text-xl font-bold">Shopping Cart</h2>
+      <button onclick="toggleCart()" class="p-2 hover:bg-gray-100 rounded-full">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div id="cart-items" class="flex-1 overflow-y-auto p-4"></div>
+    <div class="border-t p-4 bg-gray-50">
+      <div class="flex justify-between text-lg font-bold mb-4">
+        <span>Total:</span>
+        <span id="cart-total">$0.00</span>
+      </div>
+      <a href="checkout.html" id="checkout-btn" class="block w-full bg-primary text-white text-center py-3 rounded-lg font-semibold hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed">Proceed to Checkout</a>
+    </div>
+  </div>
+  <div id="cart-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden" onclick="toggleCart()"></div>
+  
+  <!-- Footer -->
+  <footer class="bg-gray-900 text-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+        <p>&copy; <script>document.write(new Date().getFullYear())</script> My Store. All rights reserved.</p>
+        <div class="flex gap-6">
+          <a href="/" class="hover:text-white text-gray-400">Home</a>
+          <a href="/#products" class="hover:text-white text-gray-400">Shop</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white hidden z-50"></div>
+  
+  <script>
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    const CONFIG = { storeId: "default-store" };
+    
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    
+    let product = null;
+    let quantity = 1;
+    let selectedVariants = {};
+    let wishlist = JSON.parse(localStorage.getItem('wishlist') || '[]');
+    
+    // Get product ID from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const productId = urlParams.get('id');
+    
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white ${type === 'error' ? 'bg-red-500' : 'bg-green-500'}`;
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+    
+    function formatPrice(price) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price);
+    }
+    
+    function toggleCart() {
+      const sidebar = document.getElementById('cart-sidebar');
+      const overlay = document.getElementById('cart-overlay');
+      sidebar.classList.toggle('open');
+      sidebar.classList.toggle('closed');
+      overlay.classList.toggle('hidden');
+    }
+    
+    // Load product
+    async function loadProduct() {
+      if (!productId) {
+        window.location.href = '/';
+        return;
+      }
+      
+      try {
+        const doc = await db.collection('stores').doc(CONFIG.storeId).collection('products').doc(productId).get();
+        if (doc.exists) {
+          product = { id: doc.id, ...doc.data() };
+        } else {
+          product = getDemoProduct();
+        }
+      } catch (e) {
+        product = getDemoProduct();
+      }
+      
+      renderProduct();
+      loadRelatedProducts();
+      updateCartUI();
+    }
+    
+    function renderProduct() {
+      if (!product) return;
+      
+      document.getElementById('page-title').textContent = `${product.name} - My Store`;
+      document.getElementById('breadcrumb-product').textContent = product.name;
+      document.getElementById('product-name').textContent = product.name;
+      document.getElementById('product-description').textContent = product.description || '';
+      document.getElementById('product-price').textContent = formatPrice(product.price);
+      document.title = `${product.name} - My Store`;
+      
+      // Images
+      const images = product.images?.length ? product.images : ['placeholder.svg'];
+      document.getElementById('main-image').src = images[0];
+      
+      const thumbnailsHtml = images.map((img, i) => `
+        <img src="${img}" alt="Thumbnail ${i + 1}" 
+             class="w-20 h-20 object-cover rounded-lg cursor-pointer border-2 ${i === 0 ? 'border-primary' : 'border-transparent'} hover:border-primary"
+             onclick="changeImage('${img}', this)">
+      `).join('');
+      document.getElementById('thumbnails').innerHTML = thumbnailsHtml;
+      
+      // Discount
+      if (product.originalPrice && product.originalPrice > product.price) {
+        const discount = Math.round((1 - product.price / product.originalPrice) * 100);
+        document.getElementById('product-original-price').textContent = formatPrice(product.originalPrice);
+        document.getElementById('product-original-price').classList.remove('hidden');
+        document.getElementById('product-discount').textContent = `-${discount}%`;
+        document.getElementById('product-discount').classList.remove('hidden');
+      }
+      
+      // Badge
+      if (product.isNew) {
+        document.getElementById('product-badge').classList.remove('hidden');
+        document.getElementById('product-badge').querySelector('span').textContent = 'New Arrival';
+      } else if (product.originalPrice && product.originalPrice > product.price) {
+        document.getElementById('product-badge').classList.remove('hidden');
+        document.getElementById('product-badge').querySelector('span').textContent = 'Sale';
+      }
+      
+      // Rating
+      renderRating(product.rating || 0);
+      
+      // Stock
+      const stock = product.stock || 0;
+      document.getElementById('stock-info').textContent = stock > 0 ? `(${stock} in stock)` : '(Out of stock)';
+      document.getElementById('add-to-cart-btn').disabled = stock <= 0;
+      
+      // Variants
+      if (product.variants?.length) {
+        renderVariants();
+      }
+      
+      // Details
+      document.getElementById('product-details').innerHTML = product.details || product.description || 'No additional details available.';
+    }
+    
+    function renderRating(rating) {
+      const container = document.getElementById('product-rating');
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        if (i <= Math.floor(rating)) {
+          html += '<svg class="w-5 h-5 text-yellow-400 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>';
+        } else if (i - 0.5 <= rating) {
+          html += '<svg class="w-5 h-5 text-yellow-400" viewBox="0 0 20 20"><defs><linearGradient id="half"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="#d1d5db"/></linearGradient></defs><path fill="url(#half)" d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>';
+        } else {
+          html += '<svg class="w-5 h-5 text-gray-300 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>';
+        }
+      }
+      container.innerHTML = html;
+    }
+    
+    function renderVariants() {
+      const container = document.getElementById('variants-section');
+      container.innerHTML = product.variants.map(variant => `
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">${variant.name}</label>
+          <div class="flex flex-wrap gap-2">
+            ${variant.options.map((opt, i) => `
+              <button onclick="selectVariant('${variant.name}', '${opt}', this)"
+                      class="size-btn px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium hover:border-primary transition-colors ${i === 0 ? 'active bg-primary text-white border-primary' : ''}">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      
+      // Initialize selections
+      product.variants.forEach(v => {
+        selectedVariants[v.name] = v.options[0];
+      });
+    }
+    
+    function selectVariant(name, value, btn) {
+      selectedVariants[name] = value;
+      const siblings = btn.parentElement.querySelectorAll('button');
+      siblings.forEach(s => s.classList.remove('active', 'bg-primary', 'text-white', 'border-primary'));
+      btn.classList.add('active', 'bg-primary', 'text-white', 'border-primary');
+    }
+    
+    function changeImage(src, thumb) {
+      document.getElementById('main-image').src = src;
+      document.querySelectorAll('#thumbnails img').forEach(t => t.classList.remove('border-primary'));
+      thumb.classList.add('border-primary');
+    }
+    
+    function updateQuantity(delta) {
+      quantity = Math.max(1, Math.min(product?.stock || 10, quantity + delta));
+      document.getElementById('quantity').textContent = quantity;
+    }
+    
+    function addToCart() {
+      if (!product) return;
+      
+      const item = {
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.images?.[0] || '/assets/images/placeholder.svg',
+        quantity: quantity,
+        variants: { ...selectedVariants }
+      };
+      
+      let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+      const existingIndex = cart.findIndex(c => c.id === item.id && JSON.stringify(c.variants) === JSON.stringify(item.variants));
+      
+      if (existingIndex > -1) {
+        cart[existingIndex].quantity += quantity;
+      } else {
+        cart.push(item);
+      }
+      
+      localStorage.setItem('cart', JSON.stringify(cart));
+      showToast(`${product.name} added to cart!`);
+      updateCartUI();
+      toggleCart();
+    }
+    
+    function toggleWishlist() {
+      if (!product) return;
+      
+      const index = wishlist.indexOf(product.id);
+      if (index > -1) {
+        wishlist.splice(index, 1);
+        showToast('Removed from wishlist', 'info');
+        document.getElementById('wishlist-btn').classList.remove('text-red-500', 'border-red-500');
+      } else {
+        wishlist.push(product.id);
+        showToast('Added to wishlist');
+        document.getElementById('wishlist-btn').classList.add('text-red-500', 'border-red-500');
+      }
+      localStorage.setItem('wishlist', JSON.stringify(wishlist));
+    }
+    
+    function updateCartUI() {
+      const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+      const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      
+      document.getElementById('cart-count').textContent = count;
+      document.getElementById('cart-count').classList.toggle('hidden', count === 0);
+      document.getElementById('cart-total').textContent = formatPrice(total);
+      document.getElementById('checkout-btn').disabled = cart.length === 0;
+      
+      const cartItemsEl = document.getElementById('cart-items');
+      if (cart.length === 0) {
+        cartItemsEl.innerHTML = '<p class="text-center text-gray-500 py-8">Your cart is empty</p>';
+      } else {
+        cartItemsEl.innerHTML = cart.map(item => `
+          <div class="flex gap-4 py-4 border-b">
+            <img src="${item.image}" class="w-16 h-16 object-cover rounded-lg">
+            <div class="flex-1">
+              <h4 class="font-medium text-sm">${item.name}</h4>
+              <p class="text-xs text-gray-500">Qty: ${item.quantity}</p>
+              <p class="text-primary font-semibold">${formatPrice(item.price * item.quantity)}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+    
+    function showTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('active');
+        el.classList.add('text-gray-500');
+      });
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      event.target.classList.add('active');
+      event.target.classList.remove('text-gray-500');
+    }
+    
+    async function loadRelatedProducts() {
+      try {
+        const snapshot = await db.collection('stores').doc(CONFIG.storeId).collection('products')
+          .where('status', '==', 'active').limit(4).get();
+        const products = snapshot.docs.filter(d => d.id !== productId).map(d => ({ id: d.id, ...d.data() }));
+        renderRelatedProducts(products.slice(0, 4));
+      } catch (e) {
+        renderRelatedProducts(getDemoProducts().filter(p => p.id !== productId).slice(0, 4));
+      }
+    }
+    
+    function renderRelatedProducts(products) {
+      const container = document.getElementById('related-products');
+      container.innerHTML = products.map(p => `
+        <a href="/product.html?id=${p.id}" class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+          <img src="${p.images?.[0] || '/assets/images/placeholder.svg'}" class="w-full aspect-square object-cover">
+          <div class="p-4">
+            <h3 class="font-semibold text-gray-900 line-clamp-1">${p.name}</h3>
+            <p class="text-primary font-bold mt-1">${formatPrice(p.price)}</p>
+          </div>
+        </a>
+      `).join('');
+    }
+    
+    function getDemoProduct() {
+      return {
+        id: productId || 'demo-1',
+        name: 'Classic White T-Shirt',
+        description: 'A comfortable and stylish white t-shirt made from 100% organic cotton. Perfect for everyday wear.',
+        price: 29.99,
+        originalPrice: 39.99,
+        images: ['/assets/images/placeholder.svg'],
+        category: 'clothing',
+        rating: 4.5,
+        stock: 50,
+        isNew: true,
+        variants: [
+          { name: 'Size', options: ['S', 'M', 'L', 'XL'] },
+          { name: 'Color', options: ['White', 'Black', 'Gray'] }
+        ],
+        details: '<h3 class="font-bold mb-2">Product Details</h3><ul class="list-disc pl-5 space-y-1"><li>100% Organic Cotton</li><li>Machine washable</li><li>Regular fit</li><li>Round neck</li></ul>'
+      };
+    }
+    
+    function getDemoProducts() {
+      return [
+        { id: '2', name: 'Wireless Headphones', price: 149.99, images: [] },
+        { id: '3', name: 'Leather Bag', price: 89.99, images: [] },
+        { id: '4', name: 'Running Shoes', price: 129.99, images: [] },
+      ];
+    }
+    
+    document.addEventListener('DOMContentLoaded', loadProduct);
+  </script>
+</body>
+</html>

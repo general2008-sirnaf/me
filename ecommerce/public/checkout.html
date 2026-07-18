@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout - My Store</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --color-primary: #3B82F6;
+      --color-secondary: #10B981;
+    }
+    body { font-family: 'Inter', sans-serif; }
+    
+    .checkout-step { display: none; }
+    .checkout-step.active { display: block; }
+    
+    .step-indicator {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      border: 2px solid #e5e7eb;
+      color: #9ca3af;
+    }
+    .step-indicator.active {
+      border-color: var(--color-primary);
+      background-color: var(--color-primary);
+      color: white;
+    }
+    .step-indicator.completed {
+      border-color: #10b981;
+      background-color: #10b981;
+      color: white;
+    }
+    
+    .step-line {
+      height: 2px;
+      flex: 1;
+      background-color: #e5e7eb;
+    }
+    .step-line.completed {
+      background-color: #10b981;
+    }
+    
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 24px;
+      border-radius: 8px;
+      color: white;
+      z-index: 100;
+      animation: slideIn 0.3s ease-out;
+    }
+    .toast.success { background-color: #10b981; }
+    .toast.error { background-color: #ef4444; }
+    
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+  </style>
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-4">
+      <div class="flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2">
+          <svg class="h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span class="text-xl font-bold text-gray-900">My Store</span>
+        </a>
+        <a href="/" class="text-gray-600 hover:text-primary">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+  
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <!-- Progress Steps -->
+    <div class="flex items-center justify-center mb-8">
+      <div class="flex items-center">
+        <!-- Step 1 -->
+        <div class="step-indicator active" id="step-indicator-1">1</div>
+        <span class="ml-2 text-sm font-medium hidden sm:block">Contact</span>
+      </div>
+      <div class="step-line mx-4" id="step-line-1"></div>
+      <div class="flex items-center">
+        <!-- Step 2 -->
+        <div class="step-indicator" id="step-indicator-2">2</div>
+        <span class="ml-2 text-sm font-medium hidden sm:block">Shipping</span>
+      </div>
+      <div class="step-line mx-4" id="step-line-2"></div>
+      <div class="flex items-center">
+        <!-- Step 3 -->
+        <div class="step-indicator" id="step-indicator-3">3</div>
+        <span class="ml-2 text-sm font-medium hidden sm:block">Review</span>
+      </div>
+      <div class="step-line mx-4" id="step-line-3"></div>
+      <div class="flex items-center">
+        <!-- Step 4 -->
+        <div class="step-indicator" id="step-indicator-4">4</div>
+        <span class="ml-2 text-sm font-medium hidden sm:block">Payment</span>
+      </div>
+    </div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Checkout Form -->
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          
+          <!-- Step 1: Contact Information -->
+          <div class="checkout-step active" id="checkout-step-1">
+            <h2 class="text-xl font-bold mb-6">Contact Information</h2>
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
+                <input type="email" id="customer-email" required
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                       placeholder="you@example.com">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+                <input type="tel" id="customer-phone" required
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                       placeholder="+1 (555) 000-0000">
+              </div>
+            </div>
+            <button onclick="checkout.nextStep()" 
+                    class="w-full mt-6 bg-primary text-white py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors">
+              Continue to Shipping
+            </button>
+          </div>
+          
+          <!-- Step 2: Shipping Address -->
+          <div class="checkout-step" id="checkout-step-2">
+            <h2 class="text-xl font-bold mb-6">Shipping Address</h2>
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                <input type="text" id="shipping-name" required
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                       placeholder="John Doe">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Street Address *</label>
+                <input type="text" id="shipping-address" required
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                       placeholder="123 Main Street, Apt 4B">
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">City *</label>
+                  <input type="text" id="shipping-city" required
+                         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">ZIP Code *</label>
+                  <input type="text" id="shipping-zip" required
+                         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+              </div>
+            </div>
+            <div class="flex gap-4 mt-6">
+              <button onclick="checkout.prevStep()" 
+                      class="flex-1 border border-gray-300 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-50 transition-colors">
+                Back
+              </button>
+              <button onclick="checkout.nextStep()" 
+                      class="flex-1 bg-primary text-white py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors">
+                Review Order
+              </button>
+            </div>
+          </div>
+          
+          <!-- Step 3: Order Review -->
+          <div class="checkout-step" id="checkout-step-3">
+            <h2 class="text-xl font-bold mb-6">Review Your Order</h2>
+            
+            <!-- Shipping Info -->
+            <div class="bg-gray-50 p-4 rounded-lg mb-6">
+              <h3 class="font-semibold mb-2">Shipping Address</h3>
+              <p id="review-name" class="text-gray-600"></p>
+              <p id="review-address" class="text-gray-600"></p>
+              <p id="review-city-zip" class="text-gray-600"></p>
+              <button onclick="checkout.goToStep(2)" class="text-primary text-sm mt-2 hover:underline">Edit</button>
+            </div>
+            
+            <!-- Order Items -->
+            <div class="border rounded-lg mb-6">
+              <h3 class="font-semibold p-4 border-b">Order Items</h3>
+              <div id="review-items" class="divide-y">
+                <!-- Items loaded dynamically -->
+              </div>
+            </div>
+            
+            <div class="flex gap-4">
+              <button onclick="checkout.prevStep()" 
+                      class="flex-1 border border-gray-300 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-50 transition-colors">
+                Back
+              </button>
+              <button onclick="checkout.nextStep()" 
+                      class="flex-1 bg-primary text-white py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors">
+                Proceed to Payment
+              </button>
+            </div>
+          </div>
+          
+          <!-- Step 4: Payment -->
+          <div class="checkout-step" id="checkout-step-4">
+            <h2 class="text-xl font-bold mb-6">Payment Instructions</h2>
+            
+            <div class="bg-blue-50 border border-blue-200 p-4 rounded-lg mb-6">
+              <p class="text-blue-800 font-medium">Transfer the exact amount to the bank account below:</p>
+            </div>
+            
+            <!-- Amount -->
+            <div class="border-2 border-dashed border-primary p-6 rounded-lg text-center mb-6">
+              <p class="text-sm text-gray-600 mb-2">Amount to Pay</p>
+              <p id="payment-amount" class="text-3xl font-bold text-primary">$0.00</p>
+            </div>
+            
+            <!-- Bank Details -->
+            <div class="bg-gray-50 p-4 rounded-lg mb-6">
+              <h3 class="font-semibold mb-3">Bank Account Details</h3>
+              <div class="space-y-2">
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Bank Name:</span>
+                  <span id="bank-name" class="font-medium">First National Bank</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Account Name:</span>
+                  <span id="account-name" class="font-medium">My Store LLC</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Account Number:</span>
+                  <span id="account-number" class="font-medium">1234567890</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Reference:</span>
+                  <span id="payment-reference" class="font-medium text-primary"></span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Instructions -->
+            <div class="bg-yellow-50 border border-yellow-200 p-4 rounded-lg mb-6">
+              <p class="text-yellow-800 text-sm">
+                <strong>Important:</strong> Use the reference number above when making the transfer. 
+                Your order will be processed after we confirm your payment (usually within 24 hours).
+              </p>
+            </div>
+            
+            <div class="flex gap-4">
+              <button onclick="checkout.prevStep()" 
+                      class="flex-1 border border-gray-300 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-50 transition-colors">
+                Back
+              </button>
+              <button onclick="checkout.submitOrder()" 
+                      class="flex-1 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+                      id="submit-order-btn">
+                I've Made the Payment
+              </button>
+            </div>
+          </div>
+          
+          <!-- Order Confirmation -->
+          <div class="checkout-step text-center py-8" id="checkout-step-confirmation" style="display: none;">
+            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+              </svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">Order Placed!</h2>
+            <p class="text-gray-600 mb-4">Your order number is:</p>
+            <p id="order-number" class="text-2xl font-bold text-primary mb-6"></p>
+            <p class="text-gray-600 mb-8 max-w-md mx-auto">
+              We'll send you an email once your payment is confirmed.
+              You can track your order using the order number above.
+            </p>
+            <a href="/" class="inline-block bg-primary text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors">
+              Continue Shopping
+            </a>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Order Summary Sidebar -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-xl shadow-sm p-6 sticky top-8">
+          <h3 class="font-bold text-lg mb-4">Order Summary</h3>
+          
+          <div id="order-summary-items" class="space-y-4 mb-6 max-h-64 overflow-y-auto">
+            <!-- Items loaded dynamically -->
+          </div>
+          
+          <div class="border-t pt-4 space-y-2">
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-600">Subtotal</span>
+              <span id="summary-subtotal">$0.00</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-600">Shipping</span>
+              <span id="summary-shipping">$0.00</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-600">Tax</span>
+              <span id="summary-tax">$0.00</span>
+            </div>
+            <div class="flex justify-between text-lg font-bold pt-2 border-t">
+              <span>Total</span>
+              <span id="summary-total">$0.00</span>
+            </div>
+          </div>
+          
+          <div class="mt-6 text-sm text-gray-600">
+            <p>✓ Secure checkout</p>
+            <p>✓ Free shipping over $50</p>
+            <p>✓ 30-day returns</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  
+  <!-- Scripts -->
+  <script src="firebase-config.js"></script>
+  <script src="helpers.js"></script>
+  <script src="cart.js"></script>
+  
+  <script>
+    // Checkout class
+    class Checkout {
+      constructor() {
+        this.currentStep = 1;
+        this.orderData = {
+          customer: {},
+          shipping: {},
+          items: [],
+          totals: {}
+        };
+      }
+      
+      init() {
+        // Check if cart is empty
+        if (cart.isEmpty()) {
+          window.location.href = '/';
+          return;
+        }
+        
+        this.orderData.items = cart.getItems();
+        this.orderData.totals = cart.getTotal();
+        this.renderOrderSummary();
+        this.generateReference();
+      }
+      
+      generateReference() {
+        const ref = 'ORD-' + Date.now().toString(36).toUpperCase() + 
+                    Math.random().toString(36).substring(2, 7).toUpperCase();
+        document.getElementById('payment-reference').textContent = ref;
+        this.orderData.reference = ref;
+      }
+      
+      nextStep() {
+        if (!this.validateCurrentStep()) return;
+        
+        if (this.currentStep < 4) {
+          this.currentStep++;
+          this.updateUI();
+        }
+      }
+      
+      prevStep() {
+        if (this.currentStep > 1) {
+          this.currentStep--;
+          this.updateUI();
+        }
+      }
+      
+      goToStep(step) {
+        this.currentStep = step;
+        this.updateUI();
+      }
+      
+      validateCurrentStep() {
+        switch (this.currentStep) {
+          case 1:
+            const email = document.getElementById('customer-email').value;
+            const phone = document.getElementById('customer-phone').value;
+            
+            if (!email || !utils.isValidEmail(email)) {
+              this.showError('Please enter a valid email address');
+              return false;
+            }
+            if (!phone) {
+              this.showError('Please enter your phone number');
+              return false;
+            }
+            
+            this.orderData.customer = { email, phone };
+            return true;
+            
+          case 2:
+            const name = document.getElementById('shipping-name').value;
+            const address = document.getElementById('shipping-address').value;
+            const city = document.getElementById('shipping-city').value;
+            const zip = document.getElementById('shipping-zip').value;
+            
+            if (!name || !address || !city || !zip) {
+              this.showError('Please fill in all shipping fields');
+              return false;
+            }
+            
+            this.orderData.shipping = { name, address, city, zip };
+            this.updateReviewSection();
+            return true;
+            
+          default:
+            return true;
+        }
+      }
+      
+      updateUI() {
+        // Update steps
+        document.querySelectorAll('.checkout-step').forEach(step => {
+          step.classList.remove('active');
+        });
+        document.getElementById(`checkout-step-${this.currentStep}`).classList.add('active');
+        
+        // Update indicators
+        for (let i = 1; i <= 4; i++) {
+          const indicator = document.getElementById(`step-indicator-${i}`);
+          const line = document.getElementById(`step-line-${i}`);
+          
+          indicator.classList.remove('active', 'completed');
+          
+          if (i < this.currentStep) {
+            indicator.classList.add('completed');
+            indicator.innerHTML = '✓';
+            if (line) line.classList.add('completed');
+          } else if (i === this.currentStep) {
+            indicator.classList.add('active');
+            indicator.textContent = i;
+          } else {
+            indicator.textContent = i;
+          }
+        }
+      }
+      
+      updateReviewSection() {
+        document.getElementById('review-name').textContent = this.orderData.shipping.name;
+        document.getElementById('review-address').textContent = this.orderData.shipping.address;
+        document.getElementById('review-city-zip').textContent = 
+          `${this.orderData.shipping.city}, ${this.orderData.shipping.zip}`;
+        
+        const itemsHtml = this.orderData.items.map(item => `
+          <div class="flex gap-4 p-4">
+            <img src="${item.image}" alt="${item.name}" class="w-16 h-16 object-cover rounded">
+            <div class="flex-1">
+              <h4 class="font-medium">${item.name}</h4>
+              <p class="text-sm text-gray-600">Qty: ${item.quantity}</p>
+            </div>
+            <span class="font-medium">${utils.formatPrice(item.price * item.quantity)}</span>
+          </div>
+        `).join('');
+        
+        document.getElementById('review-items').innerHTML = itemsHtml;
+        
+        // Update payment amount
+        document.getElementById('payment-amount').textContent = 
+          utils.formatPrice(this.orderData.totals.total);
+      }
+      
+      renderOrderSummary() {
+        const itemsHtml = this.orderData.items.map(item => `
+          <div class="flex gap-3">
+            <img src="${item.image}" alt="${item.name}" class="w-12 h-12 object-cover rounded">
+            <div class="flex-1">
+              <p class="text-sm font-medium line-clamp-1">${item.name}</p>
+              <p class="text-xs text-gray-600">Qty: ${item.quantity}</p>
+            </div>
+            <span class="text-sm font-medium">${utils.formatPrice(item.price * item.quantity)}</span>
+          </div>
+        `).join('');
+        
+        document.getElementById('order-summary-items').innerHTML = itemsHtml;
+        
+        const { subtotal, shipping, tax, total } = this.orderData.totals;
+        document.getElementById('summary-subtotal').textContent = utils.formatPrice(subtotal);
+        document.getElementById('summary-shipping').textContent = shipping === 0 ? 'Free' : utils.formatPrice(shipping);
+        document.getElementById('summary-tax').textContent = utils.formatPrice(tax);
+        document.getElementById('summary-total').textContent = utils.formatPrice(total);
+      }
+      
+      async submitOrder() {
+        const btn = document.getElementById('submit-order-btn');
+        btn.disabled = true;
+        btn.textContent = 'Processing...';
+        
+        try {
+          const orderData = {
+            orderNumber: this.orderData.reference,
+            customer: this.orderData.customer,
+            shipping: this.orderData.shipping,
+            items: this.orderData.items,
+            subtotal: this.orderData.totals.subtotal,
+            shippingCost: this.orderData.totals.shipping,
+            tax: this.orderData.totals.tax,
+            total: this.orderData.totals.total,
+            status: 'pending',
+            payment: {
+              method: 'bank_transfer',
+              status: 'awaiting',
+              reference: this.orderData.reference,
+              amount: this.orderData.totals.total
+            },
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+          
+          // Try to save to Firestore
+          try {
+            await db.collection('stores').doc(CONFIG.storeId).collection('orders').add(orderData);
+          } catch (e) {
+            console.log('Firestore not available, order saved locally');
+            // Save to localStorage as backup
+            const orders = utils.storage.get('orders', []);
+            orders.push({ id: generateId(), ...orderData });
+            utils.storage.set('orders', orders);
+          }
+          
+          // Clear cart
+          cart.clear();
+          
+          // Show confirmation
+          document.querySelectorAll('.checkout-step').forEach(step => {
+            step.style.display = 'none';
+          });
+          
+          document.getElementById('checkout-step-confirmation').style.display = 'block';
+          document.getElementById('order-number').textContent = this.orderData.reference;
+          
+        } catch (error) {
+          console.error('Error submitting order:', error);
+          this.showError('Error submitting order. Please try again.');
+          btn.disabled = false;
+          btn.textContent = "I've Made the Payment";
+        }
+      }
+      
+      showError(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast error';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+      }
+    }
+    
+    // Initialize checkout
+    const checkout = new Checkout();
+    document.addEventListener('DOMContentLoaded', () => checkout.init());
+  </script>
+</body>
+</html>

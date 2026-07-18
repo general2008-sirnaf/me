@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orders - Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .nav-link { display: flex; align-items: center; padding: 12px 16px; color: #9ca3af; transition: all 0.2s; }
+    .nav-link:hover { background-color: #374151; color: white; }
+    .nav-link.active { background-color: #374151; color: white; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  
+  <!-- Sidebar -->
+  <aside class="fixed left-0 top-0 h-full w-64 bg-gray-900 text-white z-50">
+    <div class="p-6 border-b border-gray-800">
+      <a href="/" class="flex items-center gap-2">
+        <svg class="w-8 h-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+        </svg>
+        <span class="text-xl font-bold">Admin Panel</span>
+      </a>
+    </div>
+    <nav class="mt-4">
+      <a href="dashboard.html" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        Dashboard
+      </a>
+      <a href="products.html" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        Products
+      </a>
+      <a href="orders.html" class="nav-link active">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+        Orders
+      </a>
+      <a href="customers.html" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+        </svg>
+        Customers
+      </a>
+      <a href="settings.html" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        Settings
+      </a>
+    </nav>
+    <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-800">
+      <a href="/" target="_blank" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+        </svg>
+        View Store
+      </a>
+      <button onclick="logout()" class="nav-link w-full">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+        </svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+  
+  <!-- Main Content -->
+  <main class="ml-64 p-8">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Orders</h1>
+        <p class="text-gray-600">Manage customer orders and payments</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="filterOrders('all')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white" data-filter="all">All</button>
+        <button onclick="filterOrders('pending')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300" data-filter="pending">Pending</button>
+        <button onclick="filterOrders('confirmed')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300" data-filter="confirmed">Confirmed</button>
+        <button onclick="filterOrders('shipped')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300" data-filter="shipped">Shipped</button>
+        <button onclick="filterOrders('delivered')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300" data-filter="delivered">Delivered</button>
+      </div>
+    </div>
+    
+    <!-- Orders List -->
+    <div id="orders-list" class="space-y-4">
+      <!-- Orders loaded dynamically -->
+    </div>
+    
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden bg-white rounded-xl shadow-sm p-12 text-center">
+      <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+      </svg>
+      <p class="text-gray-500">No orders found</p>
+    </div>
+  </main>
+  
+  <!-- Order Detail Modal -->
+  <div id="order-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="p-6 border-b flex items-center justify-between">
+        <h2 class="text-xl font-bold">Order Details</h2>
+        <button onclick="closeOrderModal()" class="p-2 hover:bg-gray-100 rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="order-modal-content" class="p-6">
+        <!-- Order details loaded dynamically -->
+      </div>
+    </div>
+  </div>
+  
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white hidden z-50"></div>
+  
+  <script>
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    const CONFIG = { storeId: "default-store" };
+    
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    
+    const adminUser = JSON.parse(localStorage.getItem('adminUser'));
+    if (!adminUser) window.location.href = 'index.html';
+    
+    function logout() {
+      localStorage.removeItem('adminUser');
+      window.location.href = 'index.html';
+    }
+    
+    let orders = [];
+    let currentFilter = 'all';
+    
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white ${type === 'error' ? 'bg-red-500' : 'bg-green-500'}`;
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+    
+    function formatPrice(price) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price);
+    }
+    
+    function formatDate(dateString) {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    }
+    
+    async function loadOrders() {
+      try {
+        const snapshot = await db.collection('stores').doc(CONFIG.storeId).collection('orders').orderBy('createdAt', 'desc').get();
+        orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      } catch (e) {
+        orders = getDemoOrders();
+      }
+      renderOrders();
+    }
+    
+    function filterOrders(filter) {
+      currentFilter = filter;
+      
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.className = 'filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white';
+        } else {
+          btn.className = 'filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300';
+        }
+      });
+      
+      renderOrders();
+    }
+    
+    function renderOrders() {
+      const container = document.getElementById('orders-list');
+      const emptyState = document.getElementById('empty-state');
+      
+      const filtered = currentFilter === 'all' 
+        ? orders 
+        : orders.filter(o => o.status === currentFilter);
+      
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      const statusConfig = {
+        pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending' },
+        confirmed: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Confirmed' },
+        shipped: { bg: 'bg-purple-100', text: 'text-purple-800', label: 'Shipped' },
+        delivered: { bg: 'bg-green-100', text: 'text-green-800', label: 'Delivered' }
+      };
+      
+      container.innerHTML = filtered.map(order => {
+        const status = statusConfig[order.status] || statusConfig.pending;
+        return `
+          <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <div class="flex items-center gap-3">
+                  <h3 class="font-bold text-lg">${order.orderNumber || 'N/A'}</h3>
+                  <span class="px-3 py-1 text-xs font-medium rounded-full ${status.bg} ${status.text}">${status.label}</span>
+                </div>
+                <p class="text-sm text-gray-500 mt-1">${formatDate(order.createdAt)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-2xl font-bold">${formatPrice(order.total || 0)}</p>
+                <p class="text-sm text-gray-500">${order.items?.length || 0} item(s)</p>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-4 py-4 border-t border-b">
+              <div class="flex-1">
+                <p class="text-sm text-gray-600"><span class="font-medium">Customer:</span> ${order.customer?.name || order.customer?.email || 'Guest'}</p>
+                <p class="text-sm text-gray-600"><span class="font-medium">Email:</span> ${order.customer?.email || 'N/A'}</p>
+                <p class="text-sm text-gray-600"><span class="font-medium">Phone:</span> ${order.customer?.phone || 'N/A'}</p>
+              </div>
+              <div class="flex-1">
+                <p class="text-sm text-gray-600"><span class="font-medium">Address:</span> ${order.shipping?.address || 'N/A'}</p>
+                <p class="text-sm text-gray-600"><span class="font-medium">City:</span> ${order.shipping?.city || 'N/A'}, ${order.shipping?.zip || ''}</p>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-4 mt-4">
+              <div class="flex-1">
+                <p class="text-sm text-gray-600"><span class="font-medium">Payment:</span> ${order.payment?.method === 'bank_transfer' ? 'Bank Transfer' : order.payment?.method || 'N/A'}</p>
+                <p class="text-sm text-gray-600"><span class="font-medium">Reference:</span> ${order.payment?.reference || 'N/A'}</p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="viewOrder('${order.id}')" class="px-4 py-2 text-primary border border-primary rounded-lg text-sm font-medium hover:bg-primary hover:text-white transition-colors">View Details</button>
+                ${order.status === 'pending' ? `
+                  <button onclick="updateOrderStatus('${order.id}', 'confirmed')" class="px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition-colors">Confirm</button>
+                ` : ''}
+                ${order.status === 'confirmed' ? `
+                  <button onclick="updateOrderStatus('${order.id}', 'shipped')" class="px-4 py-2 bg-purple-500 text-white rounded-lg text-sm font-medium hover:bg-purple-600 transition-colors">Ship</button>
+                ` : ''}
+                ${order.status === 'shipped' ? `
+                  <button onclick="updateOrderStatus('${order.id}', 'delivered')" class="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">Deliver</button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    async function updateOrderStatus(orderId, newStatus) {
+      try {
+        await db.collection('stores').doc(CONFIG.storeId).collection('orders').doc(orderId).update({
+          status: newStatus,
+          updatedAt: new Date().toISOString()
+        });
+        showToast(`Order marked as ${newStatus}`);
+        loadOrders();
+      } catch (e) {
+        showToast('Error updating order', 'error');
+      }
+    }
+    
+    function viewOrder(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      
+      const modal = document.getElementById('order-modal');
+      const content = document.getElementById('order-modal-content');
+      
+      content.innerHTML = `
+        <div class="space-y-6">
+          <div class="grid grid-cols-2 gap-4">
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <h4 class="font-semibold mb-2">Order Info</h4>
+              <p class="text-sm">Order: ${order.orderNumber}</p>
+              <p class="text-sm">Date: ${formatDate(order.createdAt)}</p>
+              <p class="text-sm">Status: <span class="font-medium">${order.status}</span></p>
+            </div>
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <h4 class="font-semibold mb-2">Payment Info</h4>
+              <p class="text-sm">Method: ${order.payment?.method || 'N/A'}</p>
+              <p class="text-sm">Reference: ${order.payment?.reference || 'N/A'}</p>
+              <p class="text-sm">Status: ${order.payment?.status || 'N/A'}</p>
+            </div>
+          </div>
+          
+          <div class="p-4 bg-gray-50 rounded-lg">
+            <h4 class="font-semibold mb-2">Customer Info</h4>
+            <p class="text-sm">Name: ${order.customer?.name || 'N/A'}</p>
+            <p class="text-sm">Email: ${order.customer?.email || 'N/A'}</p>
+            <p class="text-sm">Phone: ${order.customer?.phone || 'N/A'}</p>
+          </div>
+          
+          <div class="p-4 bg-gray-50 rounded-lg">
+            <h4 class="font-semibold mb-2">Shipping Address</h4>
+            <p class="text-sm">${order.shipping?.name || 'N/A'}</p>
+            <p class="text-sm">${order.shipping?.address || 'N/A'}</p>
+            <p class="text-sm">${order.shipping?.city || 'N/A'}, ${order.shipping?.zip || ''}</p>
+          </div>
+          
+          <div>
+            <h4 class="font-semibold mb-3">Order Items</h4>
+            <div class="space-y-3">
+              ${(order.items || []).map(item => `
+                <div class="flex items-center gap-4 p-3 bg-white border rounded-lg">
+                  <img src="${item.image || '/assets/images/placeholder.svg'}" class="w-16 h-16 object-cover rounded-lg">
+                  <div class="flex-1">
+                    <p class="font-medium">${item.name}</p>
+                    <p class="text-sm text-gray-500">Qty: ${item.quantity} × ${formatPrice(item.price)}</p>
+                  </div>
+                  <p class="font-semibold">${formatPrice(item.price * item.quantity)}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          
+          <div class="p-4 bg-gray-50 rounded-lg space-y-2">
+            <div class="flex justify-between text-sm"><span>Subtotal:</span><span>${formatPrice(order.subtotal || 0)}</span></div>
+            <div class="flex justify-between text-sm"><span>Shipping:</span><span>${order.shippingCost === 0 ? 'Free' : formatPrice(order.shippingCost || 0)}</span></div>
+            <div class="flex justify-between text-sm"><span>Tax:</span><span>${formatPrice(order.tax || 0)}</span></div>
+            <div class="flex justify-between font-bold text-lg pt-2 border-t"><span>Total:</span><span>${formatPrice(order.total || 0)}</span></div>
+          </div>
+        </div>
+      `;
+      
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    
+    function closeOrderModal() {
+      const modal = document.getElementById('order-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    
+    function getDemoOrders() {
+      return [
+        {
+          id: '1', orderNumber: 'ORD-001', status: 'pending', createdAt: new Date().toISOString(),
+          customer: { name: 'John Doe', email: 'john@example.com', phone: '+1 555-1234' },
+          shipping: { name: 'John Doe', address: '123 Main St', city: 'New York', zip: '10001' },
+          items: [{ name: 'Classic T-Shirt', quantity: 2, price: 29.99, image: '' }],
+          subtotal: 59.98, shippingCost: 0, tax: 4.80, total: 64.78,
+          payment: { method: 'bank_transfer', reference: 'ORD-001', status: 'awaiting' }
+        },
+        {
+          id: '2', orderNumber: 'ORD-002', status: 'confirmed', createdAt: new Date(Date.now() - 86400000).toISOString(),
+          customer: { name: 'Jane Smith', email: 'jane@example.com', phone: '+1 555-5678' },
+          shipping: { name: 'Jane Smith', address: '456 Oak Ave', city: 'Los Angeles', zip: '90001' },
+          items: [{ name: 'Wireless Headphones', quantity: 1, price: 149.99, image: '' }],
+          subtotal: 149.99, shippingCost: 5.99, tax: 12.00, total: 167.98,
+          payment: { method: 'bank_transfer', reference: 'ORD-002', status: 'confirmed' }
+        }
+      ];
+    }
+    
+    loadOrders();
+  </script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wishlist - My Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .cart-sidebar { transition: transform 0.3s ease-in-out; }
+    .cart-sidebar.open { transform: translateX(0); }
+    .cart-sidebar.closed { transform: translateX(100%); }
+    .toast { animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  
+  <!-- Header -->
+  <header class="bg-white shadow-sm sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <a href="/" class="flex items-center gap-2">
+          <svg class="h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span class="text-xl font-bold text-gray-900">My Store</span>
+        </a>
+        <div class="flex items-center gap-4">
+          <a href="/" class="text-gray-700 hover:text-primary font-medium">Shop</a>
+          <button onclick="toggleCart()" class="relative p-2 text-gray-700 hover:text-primary hover:bg-gray-100 rounded-full">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <span id="cart-count" class="absolute -top-1 -right-1 bg-primary text-white text-xs w-5 h-5 rounded-full flex items-center justify-center hidden">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+  
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold text-gray-900">My Wishlist</h1>
+      <p class="text-gray-600 mt-1">Products you've saved for later</p>
+    </div>
+    
+    <!-- Wishlist Grid -->
+    <div id="wishlist-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <!-- Products loaded dynamically -->
+    </div>
+    
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden text-center py-16">
+      <svg class="w-24 h-24 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+      </svg>
+      <h3 class="text-xl font-semibold text-gray-600 mb-2">Your wishlist is empty</h3>
+      <p class="text-gray-500 mb-6">Start adding products you love!</p>
+      <a href="/" class="inline-block bg-primary text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors">
+        Browse Products
+      </a>
+    </div>
+  </main>
+  
+  <!-- Cart Sidebar -->
+  <div id="cart-sidebar" class="cart-sidebar closed fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 flex flex-col">
+    <div class="flex items-center justify-between p-4 border-b">
+      <h2 class="text-xl font-bold">Shopping Cart</h2>
+      <button onclick="toggleCart()" class="p-2 hover:bg-gray-100 rounded-full">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div id="cart-items" class="flex-1 overflow-y-auto p-4"></div>
+    <div class="border-t p-4 bg-gray-50">
+      <div class="flex justify-between text-lg font-bold mb-4">
+        <span>Total:</span>
+        <span id="cart-total">$0.00</span>
+      </div>
+      <a href="checkout.html" id="checkout-btn" class="block w-full bg-primary text-white text-center py-3 rounded-lg font-semibold hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed">Proceed to Checkout</a>
+    </div>
+  </div>
+  <div id="cart-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden" onclick="toggleCart()"></div>
+  
+  <!-- Footer -->
+  <footer class="bg-gray-900 text-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 py-8 text-center text-gray-400">
+      <p>&copy; <script>document.write(new Date().getFullYear())</script> My Store. All rights reserved.</p>
+    </div>
+  </footer>
+  
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white hidden z-50"></div>
+  
+  <script>
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    const CONFIG = { storeId: "default-store" };
+    
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    
+    let wishlist = JSON.parse(localStorage.getItem('wishlist') || '[]');
+    let products = [];
+    
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white ${type === 'error' ? 'bg-red-500' : 'bg-green-500'}`;
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+    
+    function formatPrice(price) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price);
+    }
+    
+    function toggleCart() {
+      const sidebar = document.getElementById('cart-sidebar');
+      const overlay = document.getElementById('cart-overlay');
+      sidebar.classList.toggle('open');
+      sidebar.classList.toggle('closed');
+      overlay.classList.toggle('hidden');
+    }
+    
+    async function loadWishlistProducts() {
+      if (wishlist.length === 0) {
+        renderEmpty();
+        return;
+      }
+      
+      try {
+        const snapshot = await db.collection('stores').doc(CONFIG.storeId).collection('products').get();
+        products = snapshot.docs
+          .map(doc => ({ id: doc.id, ...doc.data() }))
+          .filter(p => wishlist.includes(p.id));
+      } catch (e) {
+        products = getDemoProducts().filter(p => wishlist.includes(p.id));
+      }
+      
+      if (products.length === 0) {
+        renderEmpty();
+      } else {
+        renderProducts();
+      }
+      updateCartUI();
+    }
+    
+    function renderProducts() {
+      const grid = document.getElementById('wishlist-grid');
+      grid.innerHTML = products.map(product => `
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden group" data-product-id="${product.id}">
+          <div class="relative aspect-square overflow-hidden">
+            <a href="product.html?id=${product.id}">
+              <img src="${product.images?.[0] || '/assets/images/placeholder.svg'}" 
+                   alt="${product.name}" 
+                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+            </a>
+            <button onclick="removeFromWishlist('${product.id}')" 
+                    class="absolute top-3 right-3 w-10 h-10 bg-white rounded-full shadow-md flex items-center justify-center text-red-500 hover:bg-red-50 transition-colors">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+              </svg>
+            </button>
+            ${product.originalPrice && product.originalPrice > product.price ? `
+              <span class="absolute top-3 left-3 bg-red-100 text-red-800 text-xs font-medium px-2 py-1 rounded-full">
+                -${Math.round((1 - product.price / product.originalPrice) * 100)}%
+              </span>
+            ` : ''}
+          </div>
+          <div class="p-4">
+            <a href="product.html?id=${product.id}">
+              <h3 class="font-semibold text-gray-900 hover:text-primary transition-colors line-clamp-1">${product.name}</h3>
+            </a>
+            <p class="text-sm text-gray-500 mt-1 line-clamp-2">${product.description || ''}</p>
+            <div class="flex items-center gap-2 mt-3">
+              <span class="text-lg font-bold text-primary">${formatPrice(product.price)}</span>
+              ${product.originalPrice && product.originalPrice > product.price ? `
+                <span class="text-sm text-gray-400 line-through">${formatPrice(product.originalPrice)}</span>
+              ` : ''}
+            </div>
+            <button onclick="addToCart('${product.id}')" 
+                    class="w-full mt-4 bg-primary text-white py-2 rounded-lg font-semibold hover:bg-primary-600 transition-colors">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      `).join('');
+      
+      document.getElementById('empty-state').classList.add('hidden');
+    }
+    
+    function renderEmpty() {
+      document.getElementById('wishlist-grid').innerHTML = '';
+      document.getElementById('empty-state').classList.remove('hidden');
+    }
+    
+    function removeFromWishlist(productId) {
+      wishlist = wishlist.filter(id => id !== productId);
+      localStorage.setItem('wishlist', JSON.stringify(wishlist));
+      products = products.filter(p => p.id !== productId);
+      
+      if (products.length === 0) {
+        renderEmpty();
+      } else {
+        renderProducts();
+      }
+      
+      showToast('Removed from wishlist');
+    }
+    
+    function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+      
+      let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+      const existingIndex = cart.findIndex(c => c.id === productId);
+      
+      if (existingIndex > -1) {
+        cart[existingIndex].quantity += 1;
+      } else {
+        cart.push({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          image: product.images?.[0] || '/assets/images/placeholder.svg',
+          quantity: 1,
+          variants: {}
+        });
+      }
+      
+      localStorage.setItem('cart', JSON.stringify(cart));
+      showToast(`${product.name} added to cart!`);
+      updateCartUI();
+    }
+    
+    function updateCartUI() {
+      const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+      const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      
+      document.getElementById('cart-count').textContent = count;
+      document.getElementById('cart-count').classList.toggle('hidden', count === 0);
+      document.getElementById('cart-total').textContent = formatPrice(total);
+      document.getElementById('checkout-btn').disabled = cart.length === 0;
+      
+      const cartItemsEl = document.getElementById('cart-items');
+      if (cart.length === 0) {
+        cartItemsEl.innerHTML = '<p class="text-center text-gray-500 py-8">Your cart is empty</p>';
+      } else {
+        cartItemsEl.innerHTML = cart.map(item => `
+          <div class="flex gap-4 py-4 border-b">
+            <img src="${item.image}" class="w-16 h-16 object-cover rounded-lg">
+            <div class="flex-1">
+              <h4 class="font-medium text-sm">${item.name}</h4>
+              <p class="text-xs text-gray-500">Qty: ${item.quantity}</p>
+              <p class="text-primary font-semibold">${formatPrice(item.price * item.quantity)}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+    
+    function getDemoProducts() {
+      return [
+        { id: 'demo-1', name: 'Classic White T-Shirt', description: 'Comfortable cotton t-shirt', price: 29.99, originalPrice: 39.99, images: [] },
+        { id: 'demo-2', name: 'Wireless Headphones', description: 'High-quality sound', price: 149.99, images: [] },
+        { id: 'demo-3', name: 'Leather Bag', description: 'Genuine leather crossbody', price: 89.99, images: [] },
+        { id: 'demo-4', name: 'Running Shoes', description: 'Lightweight and comfortable', price: 129.99, images: [] },
+      ];
+    }
+    
+    document.addEventListener('DOMContentLoaded', loadWishlistProducts);
+  </script>
+</body>
+</html>

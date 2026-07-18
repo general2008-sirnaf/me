@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings - Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .nav-link { display: flex; align-items: center; padding: 12px 16px; color: #9ca3af; transition: all 0.2s; }
+    .nav-link:hover { background-color: #374151; color: white; }
+    .nav-link.active { background-color: #374151; color: white; }
+    .tab-btn.active { border-bottom: 2px solid #3B82F6; color: #3B82F6; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  
+  <!-- Sidebar -->
+  <aside class="fixed left-0 top-0 h-full w-64 bg-gray-900 text-white z-50">
+    <div class="p-6 border-b border-gray-800">
+      <a href="/" class="flex items-center gap-2">
+        <svg class="w-8 h-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+        </svg>
+        <span class="text-xl font-bold">Admin Panel</span>
+      </a>
+    </div>
+    <nav class="mt-4">
+      <a href="dashboard.html" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        Dashboard
+      </a>
+      <a href="products.html" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        Products
+      </a>
+      <a href="orders.html" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+        Orders
+      </a>
+      <a href="customers.html" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+        </svg>
+        Customers
+      </a>
+      <a href="settings.html" class="nav-link active">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        Settings
+      </a>
+    </nav>
+    <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-800">
+      <a href="/" target="_blank" class="nav-link">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+        </svg>
+        View Store
+      </a>
+      <button onclick="logout()" class="nav-link w-full">
+        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+        </svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+  
+  <!-- Main Content -->
+  <main class="ml-64 p-8">
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold text-gray-900">Settings</h1>
+      <p class="text-gray-600">Customize your store appearance and settings</p>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="bg-white rounded-xl shadow-sm mb-6">
+      <div class="flex border-b">
+        <button onclick="showTab('branding')" class="tab-btn active px-6 py-4 font-medium text-sm border-b-2 border-transparent">Branding</button>
+        <button onclick="showTab('payment')" class="tab-btn px-6 py-4 font-medium text-sm border-b-2 border-transparent text-gray-500">Payment</button>
+        <button onclick="showTab('shipping')" class="tab-btn px-6 py-4 font-medium text-sm border-b-2 border-transparent text-gray-500">Shipping</button>
+        <button onclick="showTab('theme')" class="tab-btn px-6 py-4 font-medium text-sm border-b-2 border-transparent text-gray-500">Theme</button>
+      </div>
+      
+      <!-- Branding Tab -->
+      <div id="tab-branding" class="tab-content p-6">
+        <h3 class="text-lg font-bold mb-4">Store Branding</h3>
+        <div class="space-y-6 max-w-2xl">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Store Name</label>
+            <input type="text" id="store-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="My Store">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Store Logo</label>
+            <div class="flex items-center gap-4">
+              <div id="logo-preview" class="w-24 h-24 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
+                <svg class="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+              </div>
+              <div>
+                <input type="file" id="logo-upload" accept="image/*" class="hidden">
+                <button onclick="document.getElementById('logo-upload').click()" class="px-4 py-2 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200">Upload Logo</button>
+                <p class="text-xs text-gray-500 mt-1">Recommended: 200x200px PNG</p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Hero Title</label>
+            <input type="text" id="hero-title" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="Welcome to Our Store">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Hero Subtitle</label>
+            <textarea id="hero-subtitle" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="Discover amazing products..."></textarea>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Payment Tab -->
+      <div id="tab-payment" class="tab-content p-6 hidden">
+        <h3 class="text-lg font-bold mb-4">Bank Account Details</h3>
+        <p class="text-sm text-gray-600 mb-6">These details will be shown to customers at checkout for bank transfer payments.</p>
+        <div class="space-y-6 max-w-2xl">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Bank Name</label>
+            <input type="text" id="bank-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="First National Bank">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Account Name</label>
+            <input type="text" id="account-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="My Store LLC">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Account Number</label>
+            <input type="text" id="account-number" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="1234567890">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Payment Instructions (optional)</label>
+            <textarea id="payment-instructions" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="Please include your order number as reference..."></textarea>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Shipping Tab -->
+      <div id="tab-shipping" class="tab-content p-6 hidden">
+        <h3 class="text-lg font-bold mb-4">Shipping Settings</h3>
+        <div class="space-y-6 max-w-2xl">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Shipping Method</label>
+            <select id="shipping-method" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+              <option value="fixed">Fixed Rate</option>
+              <option value="free">Free Shipping</option>
+              <option value="flat">Flat Rate</option>
+            </select>
+          </div>
+          <div id="shipping-rate-container">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Shipping Rate ($)</label>
+            <input type="number" id="shipping-rate" step="0.01" value="5.99" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Free Shipping Threshold ($)</label>
+            <input type="number" id="free-shipping-threshold" step="0.01" value="50" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+            <p class="text-xs text-gray-500 mt-1">Set to 0 to disable free shipping</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Theme Tab -->
+      <div id="tab-theme" class="tab-content p-6 hidden">
+        <h3 class="text-lg font-bold mb-4">Theme Customization</h3>
+        <div class="space-y-6 max-w-2xl">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Primary Color</label>
+            <div class="flex items-center gap-4">
+              <input type="color" id="primary-color" value="#3B82F6" class="w-12 h-12 rounded-lg cursor-pointer">
+              <input type="text" id="primary-color-hex" value="#3B82F6" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Secondary Color</label>
+            <div class="flex items-center gap-4">
+              <input type="color" id="secondary-color" value="#10B981" class="w-12 h-12 rounded-lg cursor-pointer">
+              <input type="text" id="secondary-color-hex" value="#10B981" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Heading Font</label>
+            <select id="heading-font" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+              <option value="Inter">Inter</option>
+              <option value="Poppins">Poppins</option>
+              <option value="Montserrat">Montserrat</option>
+              <option value="Playfair Display">Playfair Display</option>
+              <option value="Roboto">Roboto</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Body Font</label>
+            <select id="body-font" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+              <option value="Inter">Inter</option>
+              <option value="Roboto">Roboto</option>
+              <option value="Open Sans">Open Sans</option>
+              <option value="Lato">Lato</option>
+            </select>
+          </div>
+          
+          <!-- Preview -->
+          <div class="p-6 border rounded-lg">
+            <h4 class="text-sm font-medium text-gray-700 mb-4">Preview</h4>
+            <div id="theme-preview" class="p-4 rounded-lg">
+              <h5 class="text-xl font-bold mb-2">Sample Heading</h5>
+              <p class="mb-4">This is how your store text will look with the selected font.</p>
+              <button class="px-4 py-2 rounded-lg text-white" style="background-color: #3B82F6">Sample Button</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Save Button -->
+      <div class="p-6 border-t">
+        <button onclick="saveSettings()" class="px-6 py-2 bg-primary text-white rounded-lg font-semibold hover:bg-primary-600">Save Settings</button>
+      </div>
+    </div>
+  </main>
+  
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white hidden z-50"></div>
+  
+  <script>
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    const CONFIG = { storeId: "default-store" };
+    
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    
+    const adminUser = JSON.parse(localStorage.getItem('adminUser'));
+    if (!adminUser) window.location.href = 'index.html';
+    
+    function logout() {
+      localStorage.removeItem('adminUser');
+      window.location.href = 'index.html';
+    }
+    
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white ${type === 'error' ? 'bg-red-500' : 'bg-green-500'}`;
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+    
+    function showTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('active');
+        el.classList.add('text-gray-500');
+      });
+      
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      event.target.classList.add('active');
+      event.target.classList.remove('text-gray-500');
+    }
+    
+    // Color sync
+    document.getElementById('primary-color').addEventListener('input', (e) => {
+      document.getElementById('primary-color-hex').value = e.target.value;
+      updatePreview();
+    });
+    document.getElementById('primary-color-hex').addEventListener('input', (e) => {
+      document.getElementById('primary-color').value = e.target.value;
+      updatePreview();
+    });
+    document.getElementById('secondary-color').addEventListener('input', (e) => {
+      document.getElementById('secondary-color-hex').value = e.target.value;
+    });
+    document.getElementById('secondary-color-hex').addEventListener('input', (e) => {
+      document.getElementById('secondary-color').value = e.target.value;
+    });
+    
+    function updatePreview() {
+      const color = document.getElementById('primary-color').value;
+      const font = document.getElementById('heading-font').value;
+      const preview = document.getElementById('theme-preview');
+      preview.querySelector('h5').style.fontFamily = font;
+      preview.querySelector('button').style.backgroundColor = color;
+    }
+    
+    async function loadSettings() {
+      try {
+        const doc = await db.collection('stores').doc(CONFIG.storeId).collection('config').doc('settings').get();
+        if (doc.exists) {
+          const data = doc.data();
+          document.getElementById('store-name').value = data.storeName || '';
+          document.getElementById('hero-title').value = data.heroTitle || '';
+          document.getElementById('hero-subtitle').value = data.heroSubtitle || '';
+          document.getElementById('bank-name').value = data.bankName || '';
+          document.getElementById('account-name').value = data.accountName || '';
+          document.getElementById('account-number').value = data.accountNumber || '';
+          document.getElementById('shipping-rate').value = data.shippingRate || 5.99;
+          document.getElementById('free-shipping-threshold').value = data.freeShippingThreshold || 50;
+          if (data.primaryColor) document.getElementById('primary-color').value = data.primaryColor;
+          if (data.secondaryColor) document.getElementById('secondary-color').value = data.secondaryColor;
+          if (data.headingFont) document.getElementById('heading-font').value = data.headingFont;
+          if (data.bodyFont) document.getElementById('body-font').value = data.bodyFont;
+        }
+      } catch (e) {
+        console.log('Using default settings');
+      }
+    }
+    
+    async function saveSettings() {
+      const settings = {
+        storeName: document.getElementById('store-name').value,
+        heroTitle: document.getElementById('hero-title').value,
+        heroSubtitle: document.getElementById('hero-subtitle').value,
+        bankName: document.getElementById('bank-name').value,
+        accountName: document.getElementById('account-name').value,
+        accountNumber: document.getElementById('account-number').value,
+        shippingMethod: document.getElementById('shipping-method').value,
+        shippingRate: parseFloat(document.getElementById('shipping-rate').value),
+        freeShippingThreshold: parseFloat(document.getElementById('free-shipping-threshold').value),
+        primaryColor: document.getElementById('primary-color').value,
+        secondaryColor: document.getElementById('secondary-color').value,
+        headingFont: document.getElementById('heading-font').value,
+        bodyFont: document.getElementById('body-font').value,
+        updatedAt: new Date().toISOString()
+      };
+      
+      try {
+        await db.collection('stores').doc(CONFIG.storeId).collection('config').doc('settings').set(settings, { merge: true });
+        showToast('Settings saved successfully');
+      } catch (e) {
+        showToast('Error saving settings', 'error');
+      }
+    }
+    
+    loadSettings();
+  </script>
+</body>
+</html>

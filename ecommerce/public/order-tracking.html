@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Order - My Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .step-completed { background-color: #10B981; color: white; border-color: #10B981; }
+    .step-active { background-color: #3B82F6; color: white; border-color: #3B82F6; animation: pulse 2s infinite; }
+    .step-pending { background-color: #f3f4f6; color: #9ca3af; border-color: #e5e7eb; }
+    .line-completed { background-color: #10B981; }
+    .line-pending { background-color: #e5e7eb; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); } 50% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); } }
+    .toast { animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-4">
+      <div class="flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2">
+          <svg class="h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span class="text-xl font-bold text-gray-900">My Store</span>
+        </a>
+        <a href="/" class="text-primary hover:underline text-sm font-medium">Back to Shop</a>
+      </div>
+    </div>
+  </header>
+  
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl mx-auto px-4 py-8 w-full">
+    
+    <!-- Search Form -->
+    <div id="search-section" class="bg-white rounded-2xl shadow-sm p-8 mb-8">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg class="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900 mb-2">Track Your Order</h1>
+        <p class="text-gray-600">Enter your order number and email to track your order status</p>
+      </div>
+      
+      <form id="track-form" class="max-w-md mx-auto space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Order Number *</label>
+          <input type="text" id="order-number" required
+                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                 placeholder="ORD-XXXXXXXX">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
+          <input type="email" id="email" required
+                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                 placeholder="you@example.com">
+        </div>
+        <button type="submit" 
+                class="w-full bg-primary text-white py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors">
+          Track Order
+        </button>
+      </form>
+      
+      <div id="error-message" class="hidden mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-center"></div>
+    </div>
+    
+    <!-- Order Details -->
+    <div id="order-section" class="hidden">
+      <!-- Order Header -->
+      <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-gray-900">Order <span id="detail-order-number"></span></h2>
+            <p class="text-gray-500 text-sm mt-1">Placed on <span id="detail-order-date"></span></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="detail-order-status" class="px-4 py-2 rounded-full text-sm font-semibold"></span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Progress Tracker -->
+      <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
+        <h3 class="font-bold text-gray-900 mb-6">Order Progress</h3>
+        <div class="relative">
+          <!-- Progress Bar -->
+          <div class="absolute top-5 left-0 right-0 h-1 bg-gray-200">
+            <div id="progress-bar" class="h-full bg-green-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          
+          <!-- Steps -->
+          <div class="flex justify-between relative">
+            <div class="text-center">
+              <div id="step-1" class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-semibold step-pending mx-auto">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+              </div>
+              <p class="text-xs mt-2 font-medium text-gray-600">Order Placed</p>
+            </div>
+            <div class="text-center">
+              <div id="step-2" class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-semibold step-pending mx-auto">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+              </div>
+              <p class="text-xs mt-2 font-medium text-gray-600">Confirmed</p>
+            </div>
+            <div class="text-center">
+              <div id="step-3" class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-semibold step-pending mx-auto">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+              </div>
+              <p class="text-xs mt-2 font-medium text-gray-600">Shipped</p>
+            </div>
+            <div class="text-center">
+              <div id="step-4" class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-semibold step-pending mx-auto">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+              </div>
+              <p class="text-xs mt-2 font-medium text-gray-600">Delivered</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Status Message -->
+        <div id="status-message" class="mt-8 p-4 rounded-lg bg-blue-50 border border-blue-200">
+          <p class="text-blue-800 text-sm" id="status-text"></p>
+        </div>
+      </div>
+      
+      <!-- Order Items -->
+      <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
+        <h3 class="font-bold text-gray-900 mb-4">Order Items</h3>
+        <div id="order-items" class="divide-y">
+          <!-- Items loaded dynamically -->
+        </div>
+      </div>
+      
+      <!-- Shipping & Payment -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm p-6">
+          <h3 class="font-bold text-gray-900 mb-4">Shipping Address</h3>
+          <div id="shipping-info" class="text-sm text-gray-600 space-y-1">
+            <!-- Shipping info loaded dynamically -->
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm p-6">
+          <h3 class="font-bold text-gray-900 mb-4">Payment Summary</h3>
+          <div id="payment-summary" class="text-sm space-y-2">
+            <!-- Payment summary loaded dynamically -->
+          </div>
+        </div>
+      </div>
+      
+      <!-- Back Button -->
+      <div class="mt-8 text-center">
+        <button onclick="resetForm()" class="text-primary hover:underline font-medium">
+          ← Track Another Order
+        </button>
+      </div>
+    </div>
+  </main>
+  
+  <!-- Footer -->
+  <footer class="bg-gray-900 text-white mt-auto">
+    <div class="max-w-4xl mx-auto px-4 py-6 text-center text-gray-400 text-sm">
+      <p>&copy; <script>document.write(new Date().getFullYear())</script> My Store. All rights reserved.</p>
+    </div>
+  </footer>
+  
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white hidden z-50"></div>
+  
+  <script>
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    const CONFIG = { storeId: "default-store" };
+    
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white ${type === 'error' ? 'bg-red-500' : 'bg-green-500'}`;
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+    
+    function formatPrice(price) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price);
+    }
+    
+    function formatDate(dateString) {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        month: 'long', day: 'numeric', year: 'numeric'
+      });
+    }
+    
+    // Form submission
+    document.getElementById('track-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const orderNumber = document.getElementById('order-number').value.trim();
+      const email = document.getElementById('email').value.trim();
+      
+      if (!orderNumber || !email) {
+        showError('Please fill in all fields');
+        return;
+      }
+      
+      hideError();
+      
+      try {
+        const snapshot = await db.collection('stores').doc(CONFIG.storeId).collection('orders')
+          .where('orderNumber', '==', orderNumber)
+          .get();
+        
+        if (snapshot.empty) {
+          showError('Order not found. Please check your order number and email.');
+          return;
+        }
+        
+        const orderDoc = snapshot.docs[0];
+        const order = { id: orderDoc.id, ...orderDoc.data() };
+        
+        // Verify email
+        if (order.customer?.email?.toLowerCase() !== email.toLowerCase()) {
+          showError('Email does not match our records.');
+          return;
+        }
+        
+        showOrderDetails(order);
+        
+      } catch (error) {
+        console.log('Firestore query failed, using demo data');
+        const demoOrder = getDemoOrder(orderNumber, email);
+        if (demoOrder) {
+          showOrderDetails(demoOrder);
+        } else {
+          showError('Order not found. Please check your order number and email.');
+        }
+      }
+    });
+    
+    function showError(message) {
+      const errorDiv = document.getElementById('error-message');
+      errorDiv.textContent = message;
+      errorDiv.classList.remove('hidden');
+    }
+    
+    function hideError() {
+      document.getElementById('error-message').classList.add('hidden');
+    }
+    
+    function showOrderDetails(order) {
+      document.getElementById('search-section').classList.add('hidden');
+      document.getElementById('order-section').classList.remove('hidden');
+      
+      document.getElementById('detail-order-number').textContent = order.orderNumber;
+      document.getElementById('detail-order-date').textContent = formatDate(order.createdAt);
+      
+      // Status badge
+      const statusEl = document.getElementById('detail-order-status');
+      const statusConfig = {
+        pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending Confirmation' },
+        confirmed: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Confirmed' },
+        shipped: { bg: 'bg-purple-100', text: 'text-purple-800', label: 'Shipped' },
+        delivered: { bg: 'bg-green-100', text: 'text-green-800', label: 'Delivered' }
+      };
+      const status = statusConfig[order.status] || statusConfig.pending;
+      statusEl.className = `px-4 py-2 rounded-full text-sm font-semibold ${status.bg} ${status.text}`;
+      statusEl.textContent = status.label;
+      
+      // Progress steps
+      const steps = ['pending', 'confirmed', 'shipped', 'delivered'];
+      const currentIndex = steps.indexOf(order.status);
+      
+      for (let i = 1; i <= 4; i++) {
+        const stepEl = document.getElementById(`step-${i}`);
+        stepEl.className = 'w-10 h-10 rounded-full border-2 flex items-center justify-center font-semibold mx-auto ';
+        
+        if (i - 1 < currentIndex) {
+          stepEl.className += 'step-completed';
+        } else if (i - 1 === currentIndex) {
+          stepEl.className += 'step-active';
+        } else {
+          stepEl.className += 'step-pending';
+        }
+      }
+      
+      // Progress bar
+      const progressPercent = (currentIndex / 3) * 100;
+      document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+      
+      // Status message
+      const messages = {
+        pending: 'Your order has been placed and is awaiting payment confirmation. Please complete the bank transfer using the details provided at checkout.',
+        confirmed: 'Your payment has been confirmed! We are now preparing your order for shipment.',
+        shipped: 'Great news! Your order has been shipped and is on its way to you.',
+        delivered: 'Your order has been delivered. Thank you for shopping with us!'
+      };
+      document.getElementById('status-text').textContent = messages[order.status] || messages.pending;
+      
+      // Order items
+      const itemsEl = document.getElementById('order-items');
+      itemsEl.innerHTML = (order.items || []).map(item => `
+        <div class="flex gap-4 py-4">
+          <img src="${item.image || '/assets/images/placeholder.svg'}" class="w-16 h-16 object-cover rounded-lg">
+          <div class="flex-1">
+            <h4 class="font-medium text-gray-900">${item.name}</h4>
+            <p class="text-sm text-gray-500">Qty: ${item.quantity} × ${formatPrice(item.price)}</p>
+          </div>
+          <span class="font-semibold">${formatPrice(item.price * item.quantity)}</span>
+        </div>
+      `).join('');
+      
+      // Shipping info
+      document.getElementById('shipping-info').innerHTML = `
+        <p class="font-medium text-gray-900">${order.shipping?.name || 'N/A'}</p>
+        <p>${order.shipping?.address || 'N/A'}</p>
+        <p>${order.shipping?.city || ''}, ${order.shipping?.zip || ''}</p>
+        <p class="mt-2">${order.customer?.email || ''}</p>
+        <p>${order.customer?.phone || ''}</p>
+      `;
+      
+      // Payment summary
+      document.getElementById('payment-summary').innerHTML = `
+        <div class="flex justify-between"><span class="text-gray-600">Subtotal:</span><span>${formatPrice(order.subtotal || 0)}</span></div>
+        <div class="flex justify-between"><span class="text-gray-600">Shipping:</span><span>${order.shippingCost === 0 ? 'Free' : formatPrice(order.shippingCost || 0)}</span></div>
+        <div class="flex justify-between"><span class="text-gray-600">Tax:</span><span>${formatPrice(order.tax || 0)}</span></div>
+        <div class="flex justify-between font-bold text-lg pt-2 border-t"><span>Total:</span><span>${formatPrice(order.total || 0)}</span></div>
+        <div class="pt-4 mt-4 border-t">
+          <p class="text-sm text-gray-600">Payment Method: <span class="font-medium">Bank Transfer</span></p>
+          <p class="text-sm text-gray-600">Reference: <span class="font-medium">${order.payment?.reference || 'N/A'}</span></p>
+        </div>
+      `;
+    }
+    
+    function resetForm() {
+      document.getElementById('search-section').classList.remove('hidden');
+      document.getElementById('order-section').classList.add('hidden');
+      document.getElementById('track-form').reset();
+    }
+    
+    function getDemoOrder(orderNumber, email) {
+      if (orderNumber.toUpperCase().startsWith('ORD-')) {
+        return {
+          id: 'demo',
+          orderNumber: orderNumber,
+          status: 'shipped',
+          createdAt: new Date(Date.now() - 3 * 86400000).toISOString(),
+          customer: { email: email, name: 'Demo Customer', phone: '+1 555-1234' },
+          shipping: { name: 'Demo Customer', address: '123 Main Street', city: 'New York', zip: '10001' },
+          items: [
+            { name: 'Classic White T-Shirt', quantity: 2, price: 29.99, image: '' },
+            { name: 'Wireless Headphones', quantity: 1, price: 149.99, image: '' }
+          ],
+          subtotal: 209.97, shippingCost: 0, tax: 16.80, total: 226.77,
+          payment: { method: 'bank_transfer', reference: orderNumber, status: 'confirmed' }
+        };
+      }
+      return null;
+    }
+  </script>
+</body>
+</html>
